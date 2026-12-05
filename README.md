@@ -1,6 +1,6 @@
 # Exception Flagger
 
-**Live demo:** https://YOUR-PROJECT.vercel.app
+**Live demo:** https://market-brief-proof-e75k.vercel.app/
 **Code:** https://github.com/kotebhakti30/exception-flagger
 
 Click "Use the sample file" on the live page to see it flag 20 planted errors in a messy expenses sheet.
