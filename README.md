@@ -1,5 +1,10 @@
 # Exception Flagger
 
+**Live demo:** https://YOUR-PROJECT.vercel.app
+**Code:** https://github.com/kotebhakti30/exception-flagger
+
+Click "Use the sample file" on the live page to see it flag 20 planted errors in a messy expenses sheet.
+
 A small website that reads an expenses CSV and flags rows a person should check: duplicates, missing values, wrong formats, negative amounts, unknown categories and outliers. It writes a status note and a downloadable JSON report. Everything runs in the browser, so no file is uploaded anywhere.
 
 ## Run it
