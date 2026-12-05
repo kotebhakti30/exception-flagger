@@ -1,7 +1,7 @@
 # Review Insights + Reply Drafter: Portfolio Write-up
 
 **Video walkthrough (about 30 seconds, stops before the AI step):** https://drive.google.com/file/d/1b1zfqTvlhCZQ2O4ndn6sNMbMLPHHfix9/view?usp=sharing
-**Code:** https://github.com/kotebhakti30/review-insights
+
 
 ## 1. Project in plain English
 Owners of shops and restaurants get dozens of reviews and no time to read, sort and answer all of them. This web app reads a file of public reviews, groups them into themes, flags risky ones for a person, and drafts polite replies. Nothing is posted without a person approving it.
