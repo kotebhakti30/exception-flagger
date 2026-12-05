@@ -1,0 +1,102 @@
+[
+  {
+    "row_index": 7,
+    "issue": "outlier",
+    "expense_id": "E008"
+  },
+  {
+    "row_index": 33,
+    "issue": "outlier",
+    "expense_id": "E034"
+  },
+  {
+    "row_index": 58,
+    "issue": "outlier",
+    "expense_id": "E059"
+  },
+  {
+    "row_index": 81,
+    "issue": "outlier",
+    "expense_id": "E082"
+  },
+  {
+    "row_index": 12,
+    "issue": "missing_value",
+    "expense_id": "E013"
+  },
+  {
+    "row_index": 25,
+    "issue": "missing_value",
+    "expense_id": "E026"
+  },
+  {
+    "row_index": 47,
+    "issue": "missing_value",
+    "expense_id": "E048"
+  },
+  {
+    "row_index": 90,
+    "issue": "missing_value",
+    "expense_id": "E091"
+  },
+  {
+    "row_index": 15,
+    "issue": "bad_format",
+    "expense_id": "E016"
+  },
+  {
+    "row_index": 40,
+    "issue": "bad_format",
+    "expense_id": "E041"
+  },
+  {
+    "row_index": 66,
+    "issue": "bad_format",
+    "expense_id": "E067"
+  },
+  {
+    "row_index": 77,
+    "issue": "bad_format",
+    "expense_id": "E078"
+  },
+  {
+    "row_index": 21,
+    "issue": "negative_amount",
+    "expense_id": "E022"
+  },
+  {
+    "row_index": 93,
+    "issue": "negative_amount",
+    "expense_id": "E094"
+  },
+  {
+    "row_index": 29,
+    "issue": "invalid_category",
+    "expense_id": "E030"
+  },
+  {
+    "row_index": 70,
+    "issue": "invalid_category",
+    "expense_id": "E071"
+  },
+  {
+    "row_index": 100,
+    "issue": "duplicate",
+    "expense_id": "E101"
+  },
+  {
+    "row_index": 101,
+    "issue": "duplicate",
+    "expense_id": "E102"
+  },
+  {
+    "row_index": 102,
+    "issue": "duplicate",
+    "expense_id": "E103"
+  },
+  {
+    "row_index": 103,
+    "issue": "duplicate",
+    "expense_id": "E104"
+  }
+]

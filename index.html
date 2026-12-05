@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exception Flagger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#E9EDF1; --panel:#FFFFFF; --ink:#16222E; --muted:#566676; --line:#C9D2DA;
+    --mark:#FFE14D; --mark-soft:#FFF4B8; --action:#1F4E79; --action-ink:#FFFFFF;
+    --display:"Bricolage Grotesque", system-ui, sans-serif;
+    --body:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 var(--body); }
+  main { max-width:1040px; margin:0 auto; padding:40px 20px 64px; }
+  h1 { font:700 clamp(2rem,5vw,3.2rem)/1.05 var(--display); margin:0 0 12px; letter-spacing:-.02em; }
+  h1 mark { background:var(--mark); color:inherit; padding:0 .12em; }
+  .lede { max-width:62ch; color:var(--muted); margin:0 0 28px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:20px; }
+  .actions { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+  button, .btn { font:600 15px var(--body); border-radius:4px; padding:10px 16px; cursor:pointer;
+    border:1px solid var(--action); background:var(--action); color:var(--action-ink); }
+  button.quiet { background:transparent; color:var(--action); }
+  button:focus-visible, .btn:focus-within, input:focus-visible { outline:3px solid var(--mark); outline-offset:2px; }
+  .drop { border:2px dashed var(--line); border-radius:6px; padding:18px; margin-top:16px; color:var(--muted); }
+  .drop.over { border-color:var(--action); background:var(--mark-soft); }
+  .privacy { font-size:14px; color:var(--muted); margin:14px 0 0; }
+  #results[hidden] { display:none; }
+  #results { margin-top:28px; }
+  .note { font-size:1.1rem; margin:0 0 16px; max-width:70ch; }
+  .error { background:var(--mark-soft); border-left:4px solid var(--ink); padding:12px 14px; margin-top:16px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+  .chip { background:var(--panel); color:var(--ink); border:1px solid var(--line); padding:6px 12px; border-radius:99px; font-size:14px; }
+  .chip[aria-pressed="true"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .spacer { flex:1; }
+  .wrap { overflow-x:auto; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { background:#F3F6F8; position:sticky; top:0; font-weight:600; }
+  td.flag { background:var(--mark); font-weight:600; }
+  td.line { color:var(--muted); }
+  td.why { white-space:normal; min-width:260px; color:var(--muted); }
+  .empty { padding:24px; color:var(--muted); }
+  .ai { margin:0 0 16px; }
+  .ai h2 { font:700 1.1rem var(--display); margin:0 0 6px; }
+  .ai p { margin:0 0 10px; font-size:14px; color:var(--muted); max-width:70ch; }
+  .ai .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .ai input { flex:1; min-width:220px; padding:10px 12px; border:1px solid var(--line); border-radius:4px; font:15px var(--body); }
+  #aistatus { font-size:14px; }
+  td.ai-cell { white-space:normal; min-width:300px; }
+  td.ai-cell small { display:block; color:var(--muted); }
+  td.act { white-space:nowrap; }
+  td.act button { padding:4px 10px; font-size:13px; margin-right:6px; }
+  td.act button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#fff; }
+  @media (max-width:560px){ main{padding-top:24px} }
+</style>
+</head>
+<body>
+<main>
+  <h1>Find the rows a person should <mark>check</mark></h1>
+  <p class="lede">Upload an expenses spreadsheet saved as CSV. The tool highlights duplicates, blank cells, wrong formats, negative amounts, unknown categories and unusually large amounts, and writes a short status note.</p>
+
+  <section class="panel" aria-label="Upload">
+    <div class="actions">
+      <label class="btn"><input id="file" type="file" accept=".csv,text/csv" hidden>Choose CSV file</label>
+      <button id="sample" class="quiet" type="button">Use the sample file</button>
+    </div>
+    <div id="drop" class="drop">Or drop a CSV file here. Expected columns: expense_id, date, employee, category, amount, vendor.</div>
+    <p class="privacy">Your file stays in this browser tab. Nothing is uploaded.</p>
+    <div id="error" class="error" role="alert" hidden></div>
+  </section>
+
+  <section id="results" hidden aria-live="polite">
+    <p id="note" class="note"></p>
+    <section class="panel ai" aria-label="AI suggestions">
+      <h2>Explain the flags with AI (optional)</h2>
+      <p>Uses Groq's free tier. Get a free key at console.groq.com/keys and paste it here. The key stays in this tab, is never saved, and is sent only to Groq. Only flagged rows are sent. Use synthetic or non-personal data. Suggestions are drafts: approve or reject each one.</p>
+      <div class="row">
+        <input id="key" type="password" autocomplete="off" placeholder="Groq API key (starts with gsk_)" aria-label="Groq API key">
+        <button id="explain" type="button">Explain flagged rows</button>
+        <span id="aistatus" role="status"></span>
+      </div>
+    </section>
+    <div class="bar">
+      <div id="chips" class="bar" style="margin:0"></div>
+      <span class="spacer"></span>
+      <button id="download" class="quiet" type="button">Download report (JSON)</button>
+    </div>
+    <div class="wrap"><table id="table"></table></div>
+  </section>
+</main>
+
+<script src="flagger.js"></script>
+<script src="ai.js"></script>
+<script src="sample-data.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let report = null, filter = "all", fileName = "report";
+
+  function showError(msg) { const e = $("error"); e.textContent = msg; e.hidden = !msg; }
+
+  function run(text, name) {
+    showError("");
+    let r;
+    try { r = Flagger.analyze(text); } catch (e) { showError("This file could not be read. Check that it is a CSV."); return; }
+    if (!r.rowsChecked) { showError(r.fileNotes.join(" ") || "No data rows found."); $("results").hidden = true; return; }
+    report = r; report.ai = null; report.decisions = {}; $("aistatus").textContent = ""; filter = "all"; fileName = (name || "report").replace(/\.csv$/i, "");
+    render();
+  }
+
+  function render() {
+    $("results").hidden = false;
+    $("note").textContent = report.statusNote;
+
+    const counts = {};
+    report.findings.forEach((f) => (counts[f.issue] = (counts[f.issue] || 0) + 1));
+    const flaggedLines = new Set(report.findings.map((f) => f.line));
+    const chips = $("chips"); chips.textContent = "";
+    const mk = (key, text) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip";
+      b.textContent = text; b.setAttribute("aria-pressed", String(filter === key));
+      b.onclick = () => { filter = key; render(); }; chips.appendChild(b); };
+    mk("all", `All rows (${report.rowsChecked})`);
+    mk("flagged", `Flagged rows (${flaggedLines.size})`);
+    Object.entries(counts).forEach(([k, v]) => mk(k, `${Flagger.label(k)} (${v})`));
+
+    const cols = report.columns.filter((c) => c);
+    const t = $("table"); t.textContent = "";
+    const head = t.createTHead().insertRow();
+    ["Line", ...cols, "Why flagged", ...(report.ai ? ["AI suggestion", "Your decision"] : [])].forEach((h) => { const th = document.createElement("th"); th.textContent = h; head.appendChild(th); });
+    const body = t.createTBody();
+    let shown = 0;
+    report.rows.forEach((r) => {
+      const fs = report.findings.filter((f) => f.line === r._line);
+      if (filter === "flagged" && !fs.length) return;
+      if (filter !== "all" && filter !== "flagged" && !fs.some((f) => f.issue === filter)) return;
+      shown++;
+      const tr = body.insertRow();
+      const l = tr.insertCell(); l.className = "line"; l.textContent = r._line;
+      cols.forEach((c) => { const td = tr.insertCell(); td.textContent = r[c] || "";
+        if (fs.some((f) => f.column === c)) td.className = "flag"; });
+      const w = tr.insertCell(); w.className = "why"; w.textContent = fs.map((f) => f.detail).join("; ");
+      if (report.ai) {
+        const a = report.ai[r._line];
+        const c = tr.insertCell(); c.className = "ai-cell";
+        if (a) { c.textContent = a.explanation; const sm = document.createElement("small");
+          sm.textContent = "Suggested fix: " + a.suggested_fix; c.appendChild(sm); }
+        const d = tr.insertCell(); d.className = "act";
+        if (a) ["Approve", "Reject"].forEach((label) => { const b = document.createElement("button");
+          b.type = "button"; b.textContent = label; b.className = "quiet";
+          b.setAttribute("aria-pressed", String(report.decisions[r._line] === label));
+          b.onclick = () => { report.decisions[r._line] = label; render(); }; d.appendChild(b); });
+      }
+    });
+    if (!shown) { const tr = body.insertRow(); const td = tr.insertCell(); td.colSpan = cols.length + 2 + (report.ai ? 2 : 0);
+      td.className = "empty"; td.textContent = "No rows match this filter."; }
+  }
+
+  $("file").addEventListener("change", (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader(); rd.onload = () => run(String(rd.result), f.name);
+    rd.onerror = () => showError("The file could not be opened."); rd.readAsText(f);
+  });
+  $("explain").onclick = async () => {
+    if (!report) return;
+    const st = $("aistatus"), btn = $("explain");
+    st.textContent = "Asking Groq..."; btn.disabled = true;
+    try {
+      const { suggestions, truncated } = await GroqAI.explain(report, $("key").value);
+      report.ai = suggestions;
+      st.textContent = truncated ? "Done. Only the first 25 flagged rows were explained." : "Done. Review each suggestion below.";
+      render();
+    } catch (e) { st.textContent = e.message; }
+    btn.disabled = false;
+  };
+  $("sample").onclick = () => run(window.SAMPLE_CSV, "sample");
+  const drop = $("drop");
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (!f) return;
+    const rd = new FileReader(); rd.onload = () => run(String(rd.result), f.name); rd.readAsText(f); });
+
+  $("download").onclick = () => {
+    const out = { rowsChecked: report.rowsChecked, fileNotes: report.fileNotes, findings: report.findings, statusNote: report.statusNote,
+      aiSuggestions: report.ai || null, humanDecisions: report.decisions || {} };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+    a.download = fileName + "-report.json"; a.click(); URL.revokeObjectURL(a.href);
+  };
+})();
+</script>
+</body>
+</html>
